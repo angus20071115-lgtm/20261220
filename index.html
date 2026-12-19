@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>青春學園：會考大冒險 - 3D 第一人稱校園探索遊戲</title>
+  <link rel="icon" href="data:," />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./lib/three.module.js"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="scene-container"></div>
+
+  <!-- 封面畫面 -->
+  <div id="cover-overlay">
+    <div class="cover-header">
+      <div class="cover-badge">3D 卡通台灣國中校園探索 × 會考複習</div>
+      <h1 class="cover-title">青春學園：會考大冒險</h1>
+      <p class="cover-subtitle">走進兩層樓現代化校園，找 5 位科任老師對話，再上 2F 圖書館翻閱 5 大秘典考古題</p>
+    </div>
+    <div class="cover-footer">
+      <button id="start-btn" type="button">開始遊戲</button>
+      <div class="cover-tip">WASD / 方向鍵移動・滑鼠拖曳環視・靠近門 / 老師 / 秘典按 E（或直接點擊）互動</div>
+    </div>
+  </div>
+
+  <!-- 遊戲中 HUD -->
+  <div id="hud">
+    <div class="hud-top-left">
+      <div class="hud-pill">
+        <span class="hud-floor" id="hud-floor">1F 校園廣場</span>
+        <span>|</span>
+        <span id="hud-score">總分 0 / 40</span>
+      </div>
+      <div class="hud-pill">
+        <span>教室</span>
+        <div class="hud-progress-dots" id="hud-dots-class"></div>
+        <span>秘典</span>
+        <div class="hud-progress-dots" id="hud-dots-lib"></div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="btn-exit-room" class="hud-btn" type="button">離開房間</button>
+      <button id="btn-map" class="hud-btn" type="button">校園導覽</button>
+      <button id="btn-mute" class="hud-btn" type="button">音效：開</button>
+      <button id="btn-cover" class="hud-btn" type="button">回封面</button>
+    </div>
+
+    <div id="crosshair"></div>
+    <div id="hint-box">WASD / 方向鍵移動・拖曳看四周・靠近門口按 E 進入</div>
+  </div>
+
+  <div id="clear-banner">完成挑戰！</div>
+
+  <div id="mobile-controls">
+    <div class="dpad">
+      <button id="btn-up" class="dpad-btn" aria-label="前進">↑</button>
+      <button id="btn-down" class="dpad-btn" aria-label="後退">↓</button>
+      <button id="btn-left" class="dpad-btn" aria-label="左轉">←</button>
+      <button id="btn-right" class="dpad-btn" aria-label="右轉">→</button>
+    </div>
+    <button id="btn-action" aria-label="互動">互動</button>
+  </div>
+
+  <div id="fade-overlay"></div>
+
+  <!-- 老師 NPC 對話框 -->
+  <div id="dialogue-overlay">
+    <div class="dialogue-box">
+      <div class="dialogue-header">
+        <div class="dialogue-speaker">
+          <div id="speaker-avatar" class="speaker-avatar">師</div>
+          <div>
+            <div id="speaker-name" class="speaker-name">老師</div>
+            <div id="speaker-role" class="speaker-role">科任老師</div>
+          </div>
+        </div>
+        <span id="speaker-progress" style="font-size:13px;color:#fde68a;font-weight:800;"></span>
+      </div>
+      <div id="dialogue-text" class="dialogue-text">歡迎來到教室！</div>
+      <div class="dialogue-actions">
+        <button id="dlg-close-btn" class="dlg-btn dlg-btn-secondary" type="button">先逛逛教室</button>
+        <button id="dlg-next-btn" class="dlg-btn dlg-btn-primary" type="button">下一句 →</button>
+        <button id="dlg-start-quiz-btn" class="dlg-btn dlg-btn-primary" type="button" style="display:none;">開始答題！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 答題與翻書介面 -->
+  <div id="quiz-overlay">
+    <div id="book-stage">
+      <div class="book">
+        <div class="book-left"></div>
+        <div class="book-right"></div>
+        <div class="book-page"></div>
+        <div class="book-page"></div>
+        <div class="book-page"></div>
+      </div>
+      <div class="book-loading-text" id="book-loading-text">正在翻閱秘典...</div>
+    </div>
+
+    <div id="quiz-card">
+      <div class="quiz-top-bar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="quiz-room-badge" class="quiz-room-badge">國文教室</span>
+          <span id="quiz-diff-badge" class="quiz-diff-badge">會考基礎題</span>
+        </div>
+        <span id="quiz-progress">第 1 / 5 題</span>
+      </div>
+      <div id="quiz-question" class="quiz-question">題目載入中</div>
+      <div id="quiz-options" class="quiz-options"></div>
+      <div id="quiz-feedback"></div>
+      <div class="quiz-actions">
+        <button id="quiz-abort-btn" class="quiz-btn quiz-btn-secondary" type="button">結束返回</button>
+        <button id="quiz-next-btn" class="quiz-btn quiz-btn-primary" type="button">下一題 →</button>
+        <button id="quiz-leave-btn" class="quiz-btn quiz-btn-primary" type="button">完成返回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 校園導覽與傳送 Modal -->
+  <div id="map-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h2 class="modal-title">
+        <span>青春學園｜樓層導覽與傳送</span>
+        <button id="map-close-btn" class="quiz-btn quiz-btn-secondary" type="button" style="padding:6px 14px;font-size:13px;">關閉</button>
+      </h2>
+      <p style="margin:0;color:#475569;font-size:13.5px;line-height:1.5;">
+        校園設有<b>前後雙出入口</b>、中央廣場、籃球場、花圃長椅、公告欄、垃圾分類桶與東側通往 2F 的樓梯；也可以直接點擊下方地點快速進入！
+      </p>
+      <div class="map-section-label">1F 基礎複習教室（各 5 題・含專屬老師 NPC）</div>
+      <div class="map-grid" id="map-grid-class"></div>
+      <div class="map-section-label">2F 圖書館（5 大秘典書架・各 3 題較難考古題）</div>
+      <div class="map-grid" id="map-grid-lib"></div>
+      <div style="text-align:right;margin-top:14px;">
+        <button id="map-summary-btn" class="quiz-btn quiz-btn-primary" type="button">查看成績總結</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 成績單 Modal -->
+  <div id="summary-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h2 class="modal-title">
+        <span>青春學園｜會考成績單</span>
+        <button id="summary-close-btn" class="quiz-btn quiz-btn-secondary" type="button" style="padding:6px 14px;font-size:13px;">關閉</button>
+      </h2>
+      <div class="grade-box">
+        <div style="font-size:14px;font-weight:800;color:#92400e;">目前綜合評級</div>
+        <div class="grade-letter" id="summary-grade">B</div>
+        <div style="font-size:15.5px;font-weight:800;color:#78350f;" id="summary-total">總分 0 / 40（已完成 0 / 10 項）</div>
+      </div>
+      <div class="map-section-label">1F 基礎教室成績</div>
+      <div class="map-grid" id="summary-grid-class"></div>
+      <div class="map-section-label">2F 圖書館秘典成績</div>
+      <div class="map-grid" id="summary-grid-lib"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+        <button id="reset-progress-btn" class="quiz-btn quiz-btn-secondary" type="button">清除紀錄重玩</button>
+        <button id="summary-ok-btn" class="quiz-btn quiz-btn-primary" type="button">繼續探索</button>
+      </div>
+    </div>
+  </div>
+
+    <script type="module" src="./main.js"></script>
+</body>
+</html>
